@@ -558,6 +558,10 @@ def create_npc(request: Any) -> dict[str, Any]:
         record, map_path = locate_map(request.get("map_file"), maps)
         catalog = npc_catalog()
         npc, warnings = validate_npc(request.get("npc"), record, used_ids, catalog)
+        warnings.append(
+            "Restart the Angels Online game server before testing this NPC. "
+            "Spawn, canonical-name, quest and idle-dialogue indexes are cached at runtime."
+        )
 
         targets: list[tuple[Path, bytes]] = []
         current_map = read_json(map_path)

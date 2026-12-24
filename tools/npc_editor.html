@@ -45,7 +45,7 @@ small{font-size:11px;color:var(--muted)}
 .stat{background:#0d1729;border:1px solid #273652;border-radius:10px;padding:9px 10px}
 .stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
 .stat strong{display:block;margin-top:3px;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.range-note{color:#a9bddc;font-size:11px;margin-top:9px;line-height:1.6}
+.range-note{color:#a9bddc;font-size:11px;margin-top:9px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .actions-row{display:flex;gap:8px;align-items:center}
 .btn{border:1px solid #3a5276;background:#203551;color:#dceaff;padding:9px 13px;border-radius:9px;font-weight:750;font-size:12px;transition:transform .12s,background .12s}
 .btn:hover{background:#2a4569;transform:translateY(-1px)}
@@ -191,9 +191,14 @@ footer{margin-top:21px;color:#74839e;font-size:11px;text-align:center}
               </select>
             </div>
             <div class="field">
-              <label for="visible">Visible</label>
+              <label for="visible">visible</label>
               <select id="visible" disabled><option value="1" selected>1 · Visible</option></select>
               <small>New NPCs are saved with visible: 1.</small>
+            </div>
+            <div class="field">
+              <label for="monstruo">monstruo</label>
+              <label class="check"><input id="monstruo" type="checkbox" disabled> false (fixed)</label>
+              <small>New NPC spawns are never marked as monsters.</small>
             </div>
           </div>
           <div class="help-box">The editor always writes <strong>monstruo: false</strong> and <strong>visible: 1</strong>. Tile limits come from the measured stage dimensions in transitable.bin when available.</div>
@@ -289,8 +294,10 @@ footer{margin-top:21px;color:#74839e;font-size:11px;text-align:center}
     $("spawnMeta").textContent = map.spawn_count + " total / " + map.npc_count + " non-monster";
     $("boundsMeta").textContent = map.bounds ? map.bounds.width + " × " + map.bounds.height : "Not measured";
     const allocation = map.ranges.map((item) =>
-      item.start + "–" + item.end + ": " + item.used_count + " used, " + item.free_count + " free"
-    ).join(" · ");
+      item.start + "–" + item.end +
+      " · used: " + formatIntervals(item.used) +
+      " · free: " + formatIntervals(item.free)
+    ).join("\\n");
     $("rangeMeta").textContent = allocation + " · Source: " + map.range_source;
     $("nextIdMeta").textContent = map.next_free === null ? "No free ID in this allocation" : "Suggested: " + map.next_free;
   }
