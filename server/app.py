@@ -377,6 +377,10 @@ def _nombre_entidad(ses, entity_id: int) -> str:
     if getattr(ses, 'personaje', None):
         st = ses.personaje.stage
         p_name = _lg.PLANTILLAS_POR_STAGE.get(st)
+        # These two maps are loaded outside PLANTILLAS_POR_STAGE, but still
+        # use the same spawn lookup for NPC names and canonical quest/dialogue IDs.
+        if not p_name:
+            p_name = {41: 'lyceum.json', 57: 'fighting_palace.json'}.get(st)
         if p_name:
             import json
             f_tmpl = pathlib.Path(__file__).parent / 'plantillas' / p_name
@@ -384,8 +388,11 @@ def _nombre_entidad(ses, entity_id: int) -> str:
                 try:
                     d_tmpl = json.loads(f_tmpl.read_text(encoding='utf-8'))
                     for e in d_tmpl.get('spawns', []):
-                        if e.get('entity_id') == entity_id and e.get('nombre'):
-                            return e['nombre']
+                        if e.get('entity_id') == entity_id:
+                            # nombre is the short ASCII name sent to the client;
+                            # nombre_completo is the canonical npc.xml name used
+                            # by quest and idle-dialogue lookup.
+                            return e.get('nombre_completo') or e.get('nombre') or ''
                 except Exception:
                     pass
 

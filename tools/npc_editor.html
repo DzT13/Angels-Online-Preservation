@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Angels Online · NPC Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2e;--panel2:#18233b;--line:#293653;--text:#edf3ff;--muted:#91a0bc;--accent:#80b4ff;--green:#55d6a1;--red:#ff7b89;--amber:#f2c477;--shadow:0 24px 65px #0005}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 550px at 10% -10%,#1a3154 0%,transparent 60%),linear-gradient(160deg,#0b1020,#0c1426 60%,#11172a);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.shell{max-width:1450px;margin:0 auto;padding:34px 28px 56px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:28px}
+.brand{display:flex;gap:15px;align-items:center}
+.mark{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#9fc8ff,#4270bb);display:grid;place-items:center;color:#081326;font-size:23px;box-shadow:0 10px 28px #4a85da55}
+.kicker{font-size:11px;letter-spacing:.17em;text-transform:uppercase;color:var(--accent);font-weight:800}
+h1{font-size:28px;line-height:1.15;margin:4px 0 7px;letter-spacing:-.04em}
+.sub{color:var(--muted);max-width:680px}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #385276;background:#182a45;color:#b9d6ff;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #55d6a1}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(390px,.85fr);gap:20px;align-items:start}
+.panel{background:linear-gradient(180deg,#151f35f2,#111a2df2);border:1px solid var(--line);border-radius:19px;box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:19px 21px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:center}
+.panel-head h2{font-size:15px;margin:0;letter-spacing:.01em}
+.panel-head p{color:var(--muted);font-size:12px;margin:3px 0 0}
+.form-body{padding:20px;display:grid;gap:20px}
+.section{padding-bottom:18px;border-bottom:1px solid #26334d}
+.section:last-child{padding-bottom:0;border:0}
+.section-title{display:flex;align-items:center;gap:9px;margin-bottom:14px;font-weight:800;font-size:13px}
+.num{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:#263c5c;color:#a9ceff;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.field{min-width:0;position:relative}
+.field.full{grid-column:1/-1}
+label{display:flex;justify-content:space-between;gap:10px;color:#c2cce0;font-size:12px;font-weight:700;margin-bottom:6px}
+.hint{color:var(--muted);font-weight:400}
+input,select,textarea{width:100%;border:1px solid #344360;background:#0c1425;color:var(--text);border-radius:10px;padding:10px 12px;outline:none;min-width:0;transition:border .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:#79aef5;box-shadow:0 0 0 3px #79aef522}
+input[readonly],textarea[readonly]{background:#121d30;color:#b9c9e4}
+input.invalid,select.invalid,textarea.invalid{border-color:var(--red);box-shadow:0 0 0 2px #ff7b8918}
+input.valid,select.valid{border-color:#397b69}
+input[type=checkbox]{width:16px;height:16px;accent-color:#79aef5}
+small{font-size:11px;color:var(--muted)}
+.map-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+.stat{background:#0d1729;border:1px solid #273652;border-radius:10px;padding:9px 10px}
+.stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.stat strong{display:block;margin-top:3px;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.range-note{color:#a9bddc;font-size:11px;margin-top:9px;line-height:1.6}
+.actions-row{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid #3a5276;background:#203551;color:#dceaff;padding:9px 13px;border-radius:9px;font-weight:750;font-size:12px;transition:transform .12s,background .12s}
+.btn:hover{background:#2a4569;transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,#91c4ff,#5b91df);color:#07152b;border:0;box-shadow:0 8px 22px #548ddd30}
+.btn.primary:disabled{opacity:.38;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.ghost{background:transparent;color:#b6c5df}
+.btn.small{padding:7px 10px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#0e192b;padding:12px;border:1px solid #293957;border-radius:11px}
+.toggle-copy strong{display:block;font-size:12px}
+.toggle-copy span{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.check{display:flex;align-items:center;gap:8px;margin:0}
+.hidden{display:none!important}
+.suggest{position:absolute;z-index:5;top:70px;left:0;right:0;background:#17243b;border:1px solid #45618a;border-radius:10px;box-shadow:var(--shadow);max-height:270px;overflow:auto}
+.suggest button{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #293a59;color:#eff5ff;padding:9px 11px}
+.suggest button:hover{background:#243a5b}
+.suggest em{display:block;color:var(--muted);font-style:normal;font-size:11px}
+.help-box{margin-top:10px;padding:10px 12px;border-radius:10px;background:#182740;border:1px solid #2d4569;color:#b9cde9;font-size:11px}
+.right{position:sticky;top:18px;display:grid;gap:15px}
+.status-card{padding:15px 17px}
+.status-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.status-head strong{font-size:13px}
+.counter{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.validation{display:grid;gap:6px;list-style:none;margin:0;padding:0}
+.validation li{display:flex;gap:8px;align-items:flex-start;font-size:11px;color:#c5d1e6}
+.validation .icon{font-weight:900;width:14px;flex:0 0 14px}
+.validation li.error{color:#ff9ba5}
+.validation li.warning{color:#f0c77f}
+.validation li.good{color:#83dfb9}
+.preview{padding:0}
+.preview pre{margin:0;padding:17px 19px;max-height:580px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#09111f;color:#cce0ff;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+.preview-foot{padding:12px 17px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);gap:12px}
+.preview-foot small{max-width:70%}
+.result{padding:13px 15px;border-radius:11px;border:1px solid #376d5d;background:#112a27;color:#a7efd1;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.result.fail{border-color:#80424e;background:#301923;color:#ffb0b8}
+.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.swatch{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.swatch.amber{background:var(--amber)}
+footer{margin-top:21px;color:#74839e;font-size:11px;text-align:center}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.right{position:static;grid-template-columns:1fr 1fr}.status-card{grid-column:1/-1}}
+@media(max-width:650px){.shell{padding:22px 14px 40px}.top{display:block}.top .pill{margin-top:16px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.right{grid-template-columns:1fr}.status-card{grid-column:auto}.map-meta{grid-template-columns:1fr 1fr}.panel-head{padding:16px}.form-body{padding:15px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">✦</div>
+      <div>
+        <div class="kicker">Angels Online Preservation · Developer utility</div>
+        <h1>NPC Spawn Editor</h1>
+        <div class="sub">Create NPC spawn records with map-aware entity IDs, measured tile bounds and an optional idle greeting. Changes are written by the local Python companion.</div>
+      </div>
+    </div>
+    <div class="pill"><span class="dot"></span> LOCAL EDITOR · FILE WRITE ENABLED</div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>NPC configuration</h2><p>All spawn values are checked again by the server before saving.</p></div>
+        <span class="pill">JSON · SPAWNS</span>
+      </div>
+      <form id="npcForm" class="form-body" autocomplete="off">
+        <section class="section">
+          <div class="section-title"><span class="num">01</span> Map destination</div>
+          <div class="field">
+            <label for="mapFile">Map template <span class="hint" id="mapCount">Loading maps…</span></label>
+            <select id="mapFile" required><option value="">Loading…</option></select>
+          </div>
+          <div class="map-meta">
+            <div class="stat"><span>Stage</span><strong id="stageMeta">—</strong></div>
+            <div class="stat"><span>Spawns</span><strong id="spawnMeta">—</strong></div>
+            <div class="stat"><span>Tile bounds</span><strong id="boundsMeta">—</strong></div>
+          </div>
+          <div class="range-note" id="rangeMeta">Choose a map to inspect its allocation.</div>
+          <div class="actions-row" style="margin-top:10px">
+            <button type="button" class="btn small" id="suggestId">Use next free entity_id</button>
+            <small id="nextIdMeta">No map selected</small>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><span class="num">02</span> NPC identity</div>
+          <div class="field full">
+            <label for="npcSearch">Find NPC in extracted npc.xml <span class="hint" id="catalogStatus">Checking catalogue…</span></label>
+            <input id="npcSearch" type="search" placeholder="Search canonical NPC name or npc.xml ID">
+            <div id="npcSuggestions" class="suggest hidden"></div>
+            <small>Choosing a catalogue result fills canonical name, npc_type and sprite. If npc.xml is unavailable, enter them manually and verify the values against the client.</small>
+          </div>
+          <div class="grid" style="margin-top:13px">
+            <div class="field">
+              <label for="nombre">Network name <span id="nameCount" class="hint">0 / 16</span></label>
+              <input id="nombre" maxlength="16" placeholder="e.g. Green Forest Sch" required>
+              <small>ASCII only; at most 16 characters.</small>
+            </div>
+            <div class="field">
+              <label for="nombreCompleto">Canonical name <span class="hint">npc.xml</span></label>
+              <input id="nombreCompleto" maxlength="128" placeholder="e.g. Green Forest Scholar" required>
+            </div>
+            <div class="field">
+              <label for="npcType">npc_type <span class="hint">real npc.xml ID</span></label>
+              <input id="npcType" type="number" min="1" max="65535" step="1" placeholder="2439" required>
+            </div>
+            <div class="field">
+              <label for="sprite">Sprite</label>
+              <input id="sprite" type="number" min="0" max="65535" step="1" placeholder="40211" required>
+            </div>
+          </div>
+          <div class="help-box">Important: npc_type is the numeric ID from npc.xml. Do not copy the trailing digits from the sprite ID.</div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><span class="num">03</span> Spawn properties</div>
+          <div class="grid">
+            <div class="field">
+              <label for="entityId">entity_id</label>
+              <input id="entityId" type="number" min="1" max="4294967295" step="1" placeholder="Assigned from selected map" required>
+            </div>
+            <div class="field">
+              <label for="klass">klass</label>
+              <select id="klass">
+                <option value="199">199 · Talkable NPC</option>
+                <option value="200">200 · Portal / Totem</option>
+                <option value="400">400 · Sign / Board</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="tileX">Tile X</label>
+              <input id="tileX" type="number" min="0" step="1" value="100" required>
+            </div>
+            <div class="field">
+              <label for="tileY">Tile Y</label>
+              <input id="tileY" type="number" min="0" step="1" value="100" required>
+            </div>
+            <div class="field">
+              <label for="direccion">Direction</label>
+              <select id="direccion">
+                <option value="0">0 · Right</option><option value="1">1 · Upper-right</option>
+                <option value="2">2 · Up</option><option value="3">3 · Upper-left</option>
+                <option value="4">4 · Left</option><option value="5">5 · Lower-left</option>
+                <option value="6" selected>6 · Down</option><option value="7">7 · Lower-right</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="visible">Visible</label>
+              <select id="visible" disabled><option value="1" selected>1 · Visible</option></select>
+              <small>New NPCs are saved with visible: 1.</small>
+            </div>
+          </div>
+          <div class="help-box">The editor always writes <strong>monstruo: false</strong> and <strong>visible: 1</strong>. Tile limits come from the measured stage dimensions in transitable.bin when available.</div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><span class="num">04</span> Optional idle dialogue</div>
+          <div class="toggle-row">
+            <div class="toggle-copy"><strong>Add an idle greeting</strong><span>Used when the NPC has no active quest dialogue.</span></div>
+            <label class="check"><input id="addIdle" type="checkbox"> Enable</label>
+          </div>
+          <div id="idleFields" class="grid hidden" style="margin-top:13px">
+            <div class="field full">
+              <label for="msgid">Client msg.xml ID <span class="hint">msgid</span></label>
+              <div class="actions-row">
+                <input id="msgid" type="number" min="1" step="1" placeholder="e.g. 10004">
+                <button type="button" class="btn small" id="lookupMessage">Look up</button>
+              </div>
+            </div>
+            <div class="field full">
+              <label for="idleText">Text from the client msg.xml</label>
+              <textarea id="idleText" rows="3" placeholder="Enter a msgid and look up the existing client string."></textarea>
+              <small id="messageStatus">The game resolves text from its own msg.xml; this tool stores the msgid and dialogue metadata.</small>
+            </div>
+            <div class="field full">
+              <label class="check"><input id="replaceIdle" type="checkbox"> Replace an existing idle entry with this canonical NPC name</label>
+            </div>
+          </div>
+        </section>
+      </form>
+    </section>
+
+    <aside class="right">
+      <section class="panel status-card">
+        <div class="status-head"><strong>Validation</strong><span class="counter" id="validationCount">Checking…</span></div>
+        <ul class="validation" id="validationList"><li><span class="icon">…</span> Loading map catalogue</li></ul>
+        <div class="legend"><span><i class="swatch"></i> Valid</span><span><i class="swatch amber"></i> Advisory</span><span style="color:#ff9ba5">● Error blocks save</span></div>
+      </section>
+      <section class="panel preview">
+        <div class="panel-head"><div><h2>Spawn JSON preview</h2><p>Exact object that will be appended to the selected spawns array.</p></div><button type="button" id="copyJson" class="btn ghost small">Copy JSON</button></div>
+        <pre id="jsonPreview">{
+  "entity_id": null,
+  "nombre": "",
+  "nombre_completo": "",
+  "npc_type": null,
+  "sprite": null,
+  "klass": 199,
+  "monstruo": false,
+  "tile": [100, 100],
+  "direccion": 6,
+  "visible": 1
+}</pre>
+        <div class="preview-foot"><small>Saving creates a timestamped backup before any JSON file is changed.</small><button type="button" class="btn primary" id="saveNpc" disabled>Save NPC to map</button></div>
+      </section>
+      <div id="result" class="result hidden" role="status" aria-live="polite"></div>
+    </aside>
+  </main>
+  <footer>Runs locally at 127.0.0.1 · No external JavaScript or build tools · Python standard library only</footer>
+</div>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const fields = ["mapFile","nombre","nombreCompleto","npcType","sprite","entityId","klass","tileX","tileY","direccion","msgid","idleText"];
+  const el = Object.fromEntries(fields.map((id) => [id,$(id)]));
+  const state = {maps:[], selected:null, npcXml:false, msgXml:false, idleNames:[], messageLookup:null, npcLookupTimer:null};
+  const toInt = (value) => {
+    if (value === "" || value === null || value === undefined) return null;
+    const number = Number(value);
+    return Number.isSafeInteger(number) ? number : null;
+  };
+  const setResult = (message, bad=false) => {
+    const box = $("result");
+    box.textContent = message;
+    box.classList.remove("hidden","fail");
+    if (bad) box.classList.add("fail");
+  };
+  const hideResult = () => $("result").classList.add("hidden");
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const mapByFile = (file) => state.maps.find((item) => item.file === file) || null;
+  const formatIntervals = (items) => items.length ? items.map((pair) => pair[0] === pair[1] ? String(pair[0]) : pair[0] + "–" + pair[1]).join(", ") : "none";
+  const hasFreeId = (id, map) => !!map && map.ranges.some((range) => range.free.some(([lo,hi]) => id >= lo && id <= hi));
+
+  function drawMapInfo() {
+    const map = state.selected;
+    if (!map) {
+      $("stageMeta").textContent = $("spawnMeta").textContent = $("boundsMeta").textContent = "—";
+      $("rangeMeta").textContent = "Choose a map to inspect its allocation.";
+      $("nextIdMeta").textContent = "No map selected";
+      return;
+    }
+    $("stageMeta").textContent = map.stage;
+    $("spawnMeta").textContent = map.spawn_count + " total / " + map.npc_count + " non-monster";
+    $("boundsMeta").textContent = map.bounds ? map.bounds.width + " × " + map.bounds.height : "Not measured";
+    const allocation = map.ranges.map((item) =>
+      item.start + "–" + item.end + ": " + item.used_count + " used, " + item.free_count + " free"
+    ).join(" · ");
+    $("rangeMeta").textContent = allocation + " · Source: " + map.range_source;
+    $("nextIdMeta").textContent = map.next_free === null ? "No free ID in this allocation" : "Suggested: " + map.next_free;
+  }
+
+  function addValidation(list, type, message) {
+    list.push({type,message});
+  }
+
+  function collectAndValidate() {
+    const errors = [];
+    const warnings = [];
+    const map = state.selected;
+    const name = el.nombre.value.trim();
+    const fullName = el.nombreCompleto.value.trim();
+    const entityId = toInt(el.entityId.value);
+    const npcType = toInt(el.npcType.value);
+    const sprite = toInt(el.sprite.value);
+    const klass = toInt(el.klass.value);
+    const x = toInt(el.tileX.value);
+    const y = toInt(el.tileY.value);
+    const direction = toInt(el.direccion.value);
+    const msgid = toInt(el.msgid.value);
+    const tile = [x,y];
+
+    if (!map) addValidation(errors,"error","Select a map template.");
+    if (!name) addValidation(errors,"error","Network name is required.");
+    else {
+      if (Array.from(name).length > 16) addValidation(errors,"error","Network name exceeds 16 characters.");
+      if (!/^[\x20-\x7e]+$/.test(name)) addValidation(errors,"error","Network name must contain ASCII characters only.");
+    }
+    if (!fullName) addValidation(errors,"error","Canonical NPC name is required.");
+    if (npcType === null || npcType < 1 || npcType > 65535) addValidation(errors,"error","npc_type must be an integer from 1 to 65535.");
+    if (sprite === null || sprite < 0 || sprite > 65535) addValidation(errors,"error","sprite must be an integer from 0 to 65535.");
+    if (![199,200,400].includes(klass)) addValidation(errors,"error","klass must be 199, 200 or 400.");
+
+    if (entityId === null || entityId < 1 || entityId > 4294967295) {
+      addValidation(errors,"error","entity_id must be an unsigned 32-bit integer.");
+    } else if (map) {
+      const inRange = map.ranges.some((range) => entityId >= range.start && entityId <= range.end);
+      if (!inRange) addValidation(errors,"error","entity_id is outside this map's assigned range.");
+      else if (!hasFreeId(entityId,map)) addValidation(errors,"error","entity_id is occupied or reserved for another map.");
+    }
+    if (x === null || y === null || x < 0 || y < 0) {
+      addValidation(errors,"error","Tile X and Y must be non-negative integers.");
+    } else if (map && map.bounds && (x >= map.bounds.width || y >= map.bounds.height)) {
+      addValidation(errors,"error","Tile is outside measured bounds (0–" + (map.bounds.width-1) + ", 0–" + (map.bounds.height-1) + ").");
+    } else if (map && !map.bounds) {
+      warnings.push("No measured dimensions are available for this stage; the server can only reject negative coordinates.");
+    }
+    if (direction === null || direction < 0 || direction > 7) addValidation(errors,"error","Direction must be from 0 to 7.");
+    if (map && map.range_source !== "server/app.py") warnings.push("This map uses an editor-managed stage ID block; the server resolves the stage from its map spawns.");
+    if (!state.npcXml) warnings.push("No extracted npc.xml was found. Canonical NPC ID/name/sprite checks are unavailable.");
+    else if (npcType !== null && fullName && sprite !== null && state.selectedNpc && state.selectedNpc.id === npcType) {
+      if (state.selectedNpc.name !== fullName) addValidation(errors,"error","Selected npc_type does not match canonical npc.xml name.");
+      if (state.selectedNpc.sprite && state.selectedNpc.sprite !== sprite) addValidation(errors,"error","Sprite does not match selected npc.xml record.");
+    }
+    if ($("addIdle").checked) {
+      if (klass !== 199) addValidation(errors,"error","Idle dialogue requires klass 199.");
+      if (msgid === null || msgid < 1) addValidation(errors,"error","Idle dialogue requires a positive msgid.");
+      if (!el.idleText.value.trim()) addValidation(errors,"error","Idle dialogue text is required.");
+      if (state.msgXml && msgid !== null && state.messageLookup && state.messageLookup.msgid === msgid && !state.messageLookup.found) {
+        addValidation(errors,"error","That msgid does not exist in extracted msg.xml.");
+      }
+      if (state.idleNames.some((item) => item.toLowerCase() === fullName.toLowerCase()) && !$("replaceIdle").checked) {
+        addValidation(errors,"error","An idle entry with this canonical name already exists; enable replace to overwrite it.");
+      }
+    }
+
+    const npc = {
+      entity_id:entityId, nombre:name, nombre_completo:fullName,
+      npc_type:npcType, sprite:sprite, klass:klass,
+      monstruo:false, tile:tile, direccion:direction, visible:1
+    };
+    $("nameCount").textContent = Array.from(name).length + " / 16";
+    el.nombre.classList.toggle("invalid", !!name && (Array.from(name).length > 16 || !/^[\x20-\x7e]+$/.test(name)));
+    $("validationCount").textContent = errors.length ? errors.length + " issue(s)" : (warnings.length ? "Valid · advisory" : "All checks passed");
+    $("validationList").replaceChildren();
+    errors.forEach((item) => addValidationElement(item));
+    warnings.forEach((message) => addValidationElement({type:"warning",message}));
+    if (!errors.length) addValidationElement({type:"good",message:"Spawn fields pass browser validation."});
+    $("saveNpc").disabled = errors.length > 0 || !map;
+
+    $("jsonPreview").textContent = JSON.stringify(npc,null,2);
+    return {errors,warnings,npc};
+  }
+
+  function addValidationElement(item) {
+    const li = document.createElement("li");
+    li.className = item.type;
+    const icon = document.createElement("span");
+    icon.className = "icon";
+    icon.textContent = item.type === "error" ? "!" : item.type === "warning" ? "▲" : "✓";
+    const text = document.createElement("span");
+    text.textContent = item.message;
+    li.append(icon,text);
+    $("validationList").append(li);
+  }
+
+  function updateMap() {
+    state.selected = mapByFile(el.mapFile.value);
+    drawMapInfo();
+    const map = state.selected;
+    if (map && map.next_free !== null && !el.entityId.dataset.manual) {
+      el.entityId.value = map.next_free;
+    }
+    collectAndValidate();
+  }
+
+  async function loadMaps() {
+    const response = await fetch("/api/maps",{cache:"no-store"});
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || "Could not load maps.");
+    state.maps = data.maps;
+    state.npcXml = data.npc_xml_available;
+    state.msgXml = data.message_xml_available;
+    state.idleNames = data.idle_dialogue_names || [];
+    $("mapCount").textContent = state.maps.length + " templates";
+    $("catalogStatus").textContent = state.npcXml ? "npc.xml available" : "npc.xml not extracted";
+    const selector = el.mapFile;
+    const previousFile = state.selected ? state.selected.file : selector.value;
+    selector.replaceChildren();
+    state.maps.forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.file;
+      option.textContent = item.name + " · stage " + item.stage + " · " + item.file;
+      selector.append(option);
+    });
+    if (state.maps.length) {
+      const preferred = state.maps.find((item) => item.file === previousFile)
+        || state.maps.find((item) => item.file === "iron_castle.json") || state.maps[0];
+      selector.value = preferred.file;
+      updateMap();
+    }
+    if (!state.npcXml) {
+      const note = document.createElement("li");
+      note.className = "warning";
+      note.textContent = "Extracted npc.xml not found. NPC identity will need manual verification.";
+      $("validationList").append(note);
+    }
+  }
+
+  function chooseNpc(npc) {
+    state.selectedNpc = npc;
+    el.npcSearch.value = npc.name + " · " + npc.id;
+    el.nombreCompleto.value = npc.name;
+    el.npcType.value = npc.id;
+    el.sprite.value = npc.sprite;
+    el.nombre.value = npc.name.slice(0,16);
+    $("npcSuggestions").classList.add("hidden");
+    delete el.entityId.dataset.manual;
+    collectAndValidate();
+  }
+
+  async function searchNpc() {
+    const query = el.npcSearch.value.trim();
+    if (query.length < 2) {
+      $("npcSuggestions").classList.add("hidden");
+      return;
+    }
+    const response = await fetch("/api/npcs?q=" + encodeURIComponent(query),{cache:"no-store"});
+    const data = await response.json();
+    const box = $("npcSuggestions");
+    box.replaceChildren();
+    if (!data.available) {
+      box.innerHTML = '<button type="button">npc.xml not available — enter NPC fields manually.</button>';
+      box.classList.remove("hidden");
+      return;
+    }
+    if (!data.results.length) {
+      box.innerHTML = '<button type="button">No matching NPC found in npc.xml.</button>';
+      box.classList.remove("hidden");
+      return;
+    }
+    data.results.forEach((npc) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = npc.name + " · ID " + npc.id + " · sprite " + npc.sprite;
+      button.addEventListener("click",() => chooseNpc(npc));
+      box.append(button);
+    });
+    box.classList.remove("hidden");
+  }
+
+  async function lookupMessage() {
+    const msgid = toInt(el.msgid.value);
+    if (!msgid || msgid < 1) {
+      state.messageLookup = null;
+      $("messageStatus").textContent = "Enter a positive msgid first.";
+      collectAndValidate();
+      return;
+    }
+    $("messageStatus").textContent = "Looking up client msg.xml…";
+    try {
+      const response = await fetch("/api/message?id=" + encodeURIComponent(msgid),{cache:"no-store"});
+      const data = await response.json();
+      state.messageLookup = data;
+      if (data.found) {
+        el.idleText.value = data.texto;
+        el.idleText.readOnly = true;
+        $("messageStatus").textContent = "Found in client msg.xml. This exact client string will be stored with the NPC entry.";
+      } else if (data.available) {
+        el.idleText.value = "";
+        el.idleText.readOnly = false;
+        $("messageStatus").textContent = "msgid not found in extracted msg.xml. Choose an existing client string.";
+      } else {
+        el.idleText.readOnly = false;
+        $("messageStatus").textContent = "msg.xml is not available. Confirm this msgid exists in the installed client's data.";
+      }
+    } catch (error) {
+      $("messageStatus").textContent = "Lookup failed: " + error.message;
+    }
+    collectAndValidate();
+  }
+
+  async function saveNpc() {
+    const checked = collectAndValidate();
+    if (checked.errors.length) return;
+    const request = {
+      map_file:state.selected.file,
+      npc:checked.npc,
+      idle_dialogue:$("addIdle").checked ? {msgid:toInt(el.msgid.value),texto:el.idleText.value.trim()} : null,
+      replace_idle_dialogue:$("replaceIdle").checked
+    };
+    $("saveNpc").disabled = true;
+    $("saveNpc").textContent = "Saving…";
+    hideResult();
+    try {
+      const response = await fetch("/api/npc",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(request)
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Save failed.");
+      const backups = (data.backups || []).join("\n");
+      const warnings = (data.warnings || []).length ? "\n\nWarnings:\n" + data.warnings.join("\n") : "";
+      setResult(data.message + (data.idle_dialogue_written ? "\nIdle dialogue updated." : "") +
+        (backups ? "\n\nBackups:\n" + backups : "") + warnings);
+      await loadMaps();
+      el.entityId.dataset.manual = "";
+      if (state.selected && state.selected.next_free !== null) el.entityId.value = state.selected.next_free;
+      collectAndValidate();
+    } catch (error) {
+      setResult(error.message,true);
+    } finally {
+      $("saveNpc").textContent = "Save NPC to map";
+      collectAndValidate();
+    }
+  }
+
+  el.mapFile.addEventListener("change",() => {delete el.entityId.dataset.manual;updateMap();});
+  $("suggestId").addEventListener("click",() => {
+    if (state.selected && state.selected.next_free !== null) {
+      el.entityId.value = state.selected.next_free;
+      delete el.entityId.dataset.manual;
+      collectAndValidate();
+    }
+  });
+  fields.forEach((id) => el[id].addEventListener("input",() => {
+    if (id === "entityId") el.entityId.dataset.manual = "1";
+    if (id === "nombreCompleto") state.selectedNpc = null;
+    if (id === "msgid") state.messageLookup = null;
+    collectAndValidate();
+  }));
+  $("addIdle").addEventListener("change",() => {
+    $("idleFields").classList.toggle("hidden",!$("addIdle").checked);
+    collectAndValidate();
+  });
+  $("lookupMessage").addEventListener("click",lookupMessage);
+  el.msgid.addEventListener("blur",lookupMessage);
+  el.npcSearch.addEventListener("input",() => {
+    clearTimeout(state.npcLookupTimer);
+    state.npcLookupTimer = setTimeout(searchNpc,230);
+  });
+  document.addEventListener("click",(event) => {
+    if (!event.target.closest("#npcSearch") && !event.target.closest("#npcSuggestions")) {
+      $("npcSuggestions").classList.add("hidden");
+    }
+  });
+  $("saveNpc").addEventListener("click",saveNpc);
+  $("copyJson").addEventListener("click",async() => {
+    try {
+      await navigator.clipboard.writeText($("jsonPreview").textContent);
+      $("copyJson").textContent = "Copied";
+      setTimeout(() => $("copyJson").textContent = "Copy JSON",1200);
+    } catch {
+      setResult("Clipboard access is unavailable in this browser. Select the preview text and copy it manually.",true);
+    }
+  });
+
+  loadMaps().catch((error) => {
+    $("validationList").replaceChildren();
+    addValidationElement({type:"error",message:error.message});
+    $("validationCount").textContent = "Could not load";
+    setResult("Could not load map data: " + error.message,true);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+name: NPC editor regression checks
+
+on:
+  push:
+    branches: [main, "feature/npc-creation-tool"]
+    paths:
+      - "tools/npc_editor_server.py"
+      - "tools/npc_editor.html"
+      - "tools/test_sistema_misiones_completo.py"
+      - "tools/verificar_dialogos_npc.py"
+      - "server/**"
+      - "corpus/**"
+  pull_request:
+    paths:
+      - "tools/npc_editor_server.py"
+      - "tools/npc_editor.html"
+      - "tools/test_sistema_misiones_completo.py"
+      - "tools/verificar_dialogos_npc.py"
+      - "server/**"
+      - "corpus/**"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile NPC editor companion
+        run: python -m py_compile tools/npc_editor_server.py
+      - name: Full mission system regression test
+        run: python tools/test_sistema_misiones_completo.py
+        env:
+          PYTHONPATH: server:proto
+      - name: NPC dialogue capture comparison
+        run: python tools/verificar_dialogos_npc.py
+        env:
+          PYTHONPATH: server:proto
