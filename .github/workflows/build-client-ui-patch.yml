@@ -7,6 +7,8 @@ on:
     paths:
       - extracted_luas/jobswap.lua
       - tools/build_client_ui_patch.py
+      - tools/test_client_ui_patch.py
+      - extracted_luas/main.lua
       - .github/workflows/build-client-ui-patch.yml
   workflow_dispatch:
 
@@ -57,7 +59,7 @@ jobs:
           test -s oswald-client/update26.pak
           test -s oswald-client/update32.pak
 
-      - name: Extract and decompile the original client main script
+      - name: Extract client assets and decompile MAIN.L for reference
         shell: bash
         run: |
           set -euo pipefail
@@ -67,13 +69,14 @@ jobs:
           test -s /tmp/ao-client/update32/SCRIPT/MAIN.L
           java -jar tools/unluac.jar /tmp/ao-client/update32/SCRIPT/MAIN.L > /tmp/main-from-client.lua
           grep -F 'CreateCharInfoWnd()' /tmp/main-from-client.lua
+          grep -F '__DATA29MAP' extracted_luas/main.lua
 
       - name: Build, validate and save the patch assets
         shell: bash
         run: |
           set -euo pipefail
           python tools/build_client_ui_patch.py \
-            --main-source /tmp/main-from-client.lua \
+            --main-source extracted_luas/main.lua \
             --jobswap extracted_luas/jobswap.lua \
             --wnd01 /tmp/ao-client/update26/SETTING/ENG/WND01.XML \
             --output-root client_patches/update32 \
