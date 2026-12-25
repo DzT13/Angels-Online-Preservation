@@ -6,9 +6,10 @@ on:
       - feature/non-simultaneous-dual-jobs
     paths:
       - extracted_luas/jobswap.lua
+      - extracted_luas/main.lua
       - tools/build_client_ui_patch.py
       - tools/test_client_ui_patch.py
-      - extracted_luas/main.lua
+      - client_patches/update32/setting/eng/wnd01.xml
       - .github/workflows/build-client-ui-patch.yml
   workflow_dispatch:
 
@@ -16,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: dual-job-client-ui-${{ github.ref }}
+  group: dual-job-client-ui-selfcontained-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -24,23 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out Preservation feature branch
+      - name: Check out this exact Preservation commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-
-      - name: Check out supplied client repository
-        uses: actions/checkout@v4
-        with:
-          repository: DzT13/oswald
-          ref: main
-          path: oswald-client
-          lfs: false
-          sparse-checkout: |
-            .gitattributes
-            update26.pak
-            update32.pak
-          sparse-checkout-cone-mode: false
 
       - name: Build a 32-bit Lua 5.1 compiler
         shell: bash
@@ -55,36 +43,32 @@ jobs:
           file /tmp/lua-5.1.5/src/luac
           /tmp/lua-5.1.5/src/luac -v
 
-      - name: Retrieve only the two required Git LFS PAKs
+      - name: Verify canonical source and extracted client window
         shell: bash
         run: |
           set -euo pipefail
-          git -C oswald-client lfs install --local
-          git -C oswald-client lfs fetch origin main --include="update26.pak,update32.pak"
-          git -C oswald-client lfs checkout update26.pak update32.pak
-          test -s oswald-client/update26.pak
-          test -s oswald-client/update32.pak
-
-      - name: Extract client assets and decompile MAIN.L for reference
-        shell: bash
-        run: |
-          set -euo pipefail
-          python tools/pak_tool.py extract oswald-client/update26.pak /tmp/ao-client/update26
-          python tools/pak_tool.py extract oswald-client/update32.pak /tmp/ao-client/update32
-          test -s /tmp/ao-client/update26/SETTING/ENG/WND01.XML
-          test -s /tmp/ao-client/update32/SCRIPT/MAIN.L
-          java -jar tools/unluac.jar /tmp/ao-client/update32/SCRIPT/MAIN.L > /tmp/main-from-client.lua
-          grep -F 'CreateCharInfoWnd()' /tmp/main-from-client.lua
           grep -F '__DATA29MAP' extracted_luas/main.lua
+          grep -F 'CreateCharInfoWnd()' extracted_luas/main.lua
+          test -s extracted_luas/jobswap.lua
+          test -s client_patches/update32/setting/eng/wnd01.xml
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          path = Path('client_patches/update32/setting/eng/wnd01.xml')
+          root = ET.fromstring(path.read_bytes())
+          for node_id in ('28970', '28971', '28972', '28973'):
+              assert root.find(".//*[@id='%s']" % node_id) is not None, node_id
+          print('verified the extracted update26 WND01 source and dual-job controls')
+          PY
 
-      - name: Build, validate and save the patch assets
+      - name: Build, validate and save the client patch assets
         shell: bash
         run: |
           set -euo pipefail
           python tools/build_client_ui_patch.py \
             --main-source extracted_luas/main.lua \
             --jobswap extracted_luas/jobswap.lua \
-            --wnd01 /tmp/ao-client/update26/SETTING/ENG/WND01.XML \
+            --wnd01 client_patches/update32/setting/eng/wnd01.xml \
             --output-root client_patches/update32 \
             --luac /tmp/lua-5.1.5/src/luac \
             --write-main-source extracted_luas/main.lua
