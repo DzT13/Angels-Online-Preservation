@@ -80,6 +80,7 @@ jobs:
             --luac /tmp/lua-5.1.5/src/luac \
             --write-main-source extracted_luas/main.lua
           python -m unittest tools.test_client_ui_patch
+          python -m unittest server.test_jobs
           python - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
