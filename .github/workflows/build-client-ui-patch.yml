@@ -22,11 +22,12 @@ concurrency:
 jobs:
   build-client-ui:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out Preservation feature branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
 
       - name: Check out supplied client repository
         uses: actions/checkout@v4
@@ -35,6 +36,11 @@ jobs:
           ref: main
           path: oswald-client
           lfs: false
+          sparse-checkout: |
+            .gitattributes
+            update26.pak
+            update32.pak
+          sparse-checkout-cone-mode: false
 
       - name: Build a 32-bit Lua 5.1 compiler
         shell: bash
