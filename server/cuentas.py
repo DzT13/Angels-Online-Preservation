@@ -749,6 +749,8 @@ def personaje_de(cuenta, ranura=0):
         emotes={int(x) for x in (p.get('emotes') or [])},
         quick_emotes={int(k): int(v) for k, v in (p.get('quick_emotes') or {0: -1, 1: -1, 2: -1, 3: -1}).items()},
         chat_filtros={int(k):int(v) for k,v in (p.get('chat_filtros') or {}).items()},
+        job_activo=(p.get('job_activo') if p.get('job_activo') in ('combat', 'profession') else 'combat'),
+        job_perfiles={str(k): dict(v) for k, v in (p.get('job_perfiles') or {}).items() if isinstance(v, dict)},
     )
 
 
@@ -953,6 +955,17 @@ def guardar_banco_habilidades(usuario: str, char_id: int, banco: dict):
 def guardar_clase(usuario: str, char_id: int, class_id: int):
     def _mut(p):
         p['class_id'] = class_id
+    _actualizar_personaje(usuario, char_id, _mut)
+
+
+def guardar_job_perfiles(usuario: str, char_id: int, job_activo: str, job_perfiles: dict):
+    """Persist both job profiles in the character JSON blob (no SQL schema change)."""
+    activo = job_activo if job_activo in ('combat', 'profession') else 'combat'
+    perfiles = {str(k): v for k, v in (job_perfiles or {}).items()
+                if k in ('combat', 'profession') and isinstance(v, dict)}
+    def _mut(p):
+        p['job_activo'] = activo
+        p['job_perfiles'] = perfiles
     _actualizar_personaje(usuario, char_id, _mut)
 
 

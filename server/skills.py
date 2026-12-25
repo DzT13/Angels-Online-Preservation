@@ -302,7 +302,7 @@ def ranura_que_se_abre(nivel: int) -> int:
 RAMAS_RELLENO = (20, 21, 22, 23, 31, 30, 29, 28, 27, 26, 25, 24)
 
 
-def completar_ranuras_extra(habilidades, nivel, banco=None):
+def completar_ranuras_extra(habilidades, nivel, banco=None, job_activo='profession'):
     """Open the extra skill slots this level has earned.
 
     Slot 7 at 301, slot 8 at 351, slot 9 at 401. A character who does not
@@ -315,7 +315,7 @@ def completar_ranuras_extra(habilidades, nivel, banco=None):
     banco = banco if isinstance(banco, dict) else {}
     added = []
     while len(habs) < ranuras_de_habilidad(nivel):
-        sid = rama_de_relleno(habs)
+        sid = rama_de_relleno(habs, job_activo=job_activo)
         if not sid:
             break
         nv, xp = banco.get(sid, (1, 0))
@@ -325,12 +325,18 @@ def completar_ranuras_extra(habilidades, nivel, banco=None):
     return habs, added
 
 
-def rama_de_relleno(ya_llevadas) -> int:
-    """La primera rama de oficio que ese personaje no tenga, o 0."""
+def rama_de_relleno(ya_llevadas, job_activo='profession') -> int:
+    """Primera rama de relleno que no lleve el personaje para su trabajo activo."""
     puestas = set()
     for h in (ya_llevadas or []):
         puestas.add(h[0] if isinstance(h, (list, tuple)) else int(h))
-    for sid in RAMAS_RELLENO:
+    try:
+        # Lazy import avoids a module cycle: jobs imports skills only at runtime.
+        import jobs as _jobs
+        orden = _jobs.orden_relleno(job_activo)
+    except Exception:
+        orden = RAMAS_RELLENO
+    for sid in orden:
         if sid not in puestas:
             return sid
     return 0

@@ -117,6 +117,9 @@ class Personaje:
     travel_mark: dict = field(default_factory=dict)
     recetas: list = field(default_factory=list)
     tesoro: dict = field(default_factory=dict)       # mapa del tesoro (mapa_tesoro.py)
+    # Dual job profiles; appended to preserve positional Personaje construction.
+    job_activo: str = "combat"
+    job_perfiles: dict = field(default_factory=dict)
 
 
 def _cargar_secuencia():

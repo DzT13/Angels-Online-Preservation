@@ -1278,7 +1278,7 @@ def _gm_dar_item(ses, item_id: int, n: int = 1) -> str:
 # nunca, porque el cliente se come la barra.
 PALABRAS_GM = frozenset((
     'item', 'give', 'i', 'help',
-    'rama', 'skill', 'branch',
+    'rama', 'skill', 'branch', 'job',
     'estacion', 'season', 'modo',
     'rango', 'rank',
     'sistemas', 'album', 'logros', 'cartas', 'estrellas', 'casa',
@@ -1386,6 +1386,15 @@ def _gm_parsear(texto: str):
         # /logros              los que cumple ahora mismo
         # /logros full <Tipo>[:<Subtipo>]   los da al 100% (ej. Quests:Sand Castle Tales)
         return ('sistemas', cmd, partes[1:] if len(partes) > 1 else [])
+    if cmd == 'job':
+        if len(partes) == 1:
+            return ('job', None)
+        destino = partes[1].lower()
+        if destino in ('combat', 'c', 'battle'):
+            return ('job', 'combat')
+        if destino in ('profession', 'prof', 'p', 'production'):
+            return ('job', 'profession')
+        return ('err', 'usage: /job [combat|profession]')
     if cmd in ('rama', 'skill', 'branch'):
         # /rama <fuera> <dentro>  cambia una rama por otra
         # /rama add <dentro>      anade una rama sin quitar ninguna
@@ -1546,7 +1555,7 @@ def _probar_gm(ses, cuerpo, addr) -> bool:
         # y con tipo=0 daba TypeError, asi que /help no contestaba nunca.
         ses.enviar(*(_cl.aviso(_t_help, tipo=0, msg_id=_cl.MSG_TEXTO) for _t_help in (
             'GM: /item <id> [qty] | /level <n> | /levelall <n> | /skills [lv] | /skillsall [lv] | /skills5 | /clearskills | '
-            '/pet level|exp|path|evolve | /rango [1..20] | /recipes [all|weapon|armor|sewing|craft|cooking] [level] | '
+            '/pet level|exp|path|evolve | /rango [1..20] | /job [combat|profession] | /recipes [all|weapon|armor|sewing|craft|cooking] [level] | '
             '/estacion <normal|navidad|halloween|sakura|verano> | /emote <0..36> | /emote unlock <id> | /emote unlockall | /emote list | '
             '/quest <id> <step> | /ball reset | /glevel <1..10> | /grep <n> | /farm [enter|seeds|tools|pests] | /plant <crop> [plot] | '
             '/tw | /twstart [min] | /twstop | /settw <field> <league_id> | /twtotem <1..8> | '
@@ -1670,6 +1679,23 @@ def _probar_gm(ses, cuerpo, addr) -> bool:
         log.info('[%s] /%s -> %s' % (addr, _que, ' | '.join(lineas)))
         return True
 
+    if leido[0] == 'job' and ses.personaje:
+        import jobs as _jobs_cmd
+        import skills as _sk_job
+        _p_job = ses.personaje
+        if leido[1] is None:
+            _activo = _jobs_cmd.normalizar_job(getattr(_p_job, 'job_activo', 'combat')) or 'combat'
+            _ramas = ', '.join(_sk_job.nombre_rama(h[0] if isinstance(h, (list, tuple)) else h)
+                               for h in (_p_job.habilidades or [])) or 'none'
+            ses.enviar(_cl.aviso('Active job: %s' % _jobs_cmd.JOB_CONFIG[_activo]['label'], tipo=0))
+            ses.enviar(_cl.aviso('Active branches: %s' % _ramas, tipo=0))
+            return True
+        _ok_job, _msg_job = _jobs_cmd.swap_job(
+            ses, _p_job, leido[1], stats_builder=_stats_ses)
+        if not _ok_job:
+            ses.enviar(_cl.aviso(_msg_job, tipo=0, msg_id=_cl.MSG_TEXTO))
+        return True
+
     if leido[0] == 'rama' and ses.personaje:
         import clases as _cl_rm
         import skills as _sk_rm
@@ -1692,6 +1718,11 @@ def _probar_gm(ses, cuerpo, addr) -> bool:
         _dentro = _num_rama(leido[2])
         if not _dentro or _dentro not in _cl_rm.NOMBRE_RAMA:
             ses.enviar(_cl.aviso('No conozco la rama "%s".' % leido[2], tipo=0))
+            return True
+        import jobs as _jobs_rama
+        _job_rama = getattr(_p, 'job_activo', 'combat')
+        if not _jobs_rama.rama_permitida(_job_rama, _dentro):
+            ses.enviar(_cl.aviso('That branch does not belong to your active job.', tipo=0))
             return True
         _habs = list(_p.habilidades or [])
         if any(h[0] == _dentro for h in _habs):
@@ -1719,6 +1750,9 @@ def _probar_gm(ses, cuerpo, addr) -> bool:
             _fuera = 0
         else:
             _fuera = _num_rama(leido[1])
+            if not _jobs_rama.rama_permitida(_job_rama, _fuera):
+                ses.enviar(_cl.aviso('That branch does not belong to your active job.', tipo=0))
+                return True
             _pos = next((k for k, h in enumerate(_habs) if h[0] == _fuera), None)
             if _pos is None:
                 ses.enviar(_cl.aviso('No llevas la rama "%s".' % leido[1], tipo=0))
@@ -3331,7 +3365,8 @@ def _procesar_muerte_monstruo(ses, m, yo, addr, espera=0.0):
                         # la clase, para que la ranura se vea y se pueda ir a
                         # cambiarla con el Skill Angel. El comando /rama sigue
                         # valiendo para ponerle otra cosa directamente.
-                        _relleno = _sk_rn.rama_de_relleno(p.habilidades)
+                        _relleno = _sk_rn.rama_de_relleno(
+                            p.habilidades, job_activo=getattr(p, 'job_activo', 'combat'))
                         if _relleno:
                             if not getattr(p, 'banco_habilidades', None):
                                 p.banco_habilidades = {}
@@ -3349,9 +3384,15 @@ def _procesar_muerte_monstruo(ses, m, yo, addr, espera=0.0):
                                 salida_combate.append(
                                     _cl.aviso(_nom, tipo=7, msg_id=_cl.MSG_HECHIZO))
                             if getattr(ses, 'usuario', None):
+                                import jobs as _jobs_rn
+                                _jobs_rn.sync_active_profile(p)
+                                cuentas.guardar_habilidades(
+                                    ses.usuario, p.char_id, p.habilidades)
                                 cuentas.guardar_clase(ses.usuario, p.char_id, p.class_id)
                                 cuentas.guardar_banco_habilidades(
                                     ses.usuario, p.char_id, p.banco_habilidades)
+                                cuentas.guardar_job_perfiles(
+                                    ses.usuario, p.char_id, p.job_activo, p.job_perfiles)
                         salida_combate.append(_cl.aviso(
                             'Skill slot %d unlocked (%s). Change it at the Skill Angel.'
                             % (_nueva_ranura, _sk_rn.nombre_rama(_relleno) if _relleno else '-'),
@@ -13407,6 +13448,9 @@ class Servidor:
             # Sneak, a los 2 s Energy Accumulation (un buff de SP), sigilo roto
             # y Assassination rechazada.
             _ofensiva = (tipo == _cb.ATAQUE_NORMAL) or bool(mag.get('es_ataque'))
+            if _ofensiva:
+                # Shared combat guard used by job swapping and the regen loop.
+                ses.ultimo_combate = _ahora_atk
             if _en_sigilo and _ofensiva and not mag.get('asesino'):
                 _romper_sigilo(ses, addr, f"por atacar con {mag.get('nombre') or 'un golpe normal'}")
 
@@ -16258,6 +16302,27 @@ class Servidor:
                 import clases as _cl2
                 import skills as _sk
                 _fuera, _dentro = struct.unpack_from('<II', cuerpo, 1)
+                # Reserved netcommand2(10, 0xFFFF, job_id) sentinel. The IDs
+                # 1 and 2 map to Combat and Profession; real skill IDs are 1..36.
+                if _fuera == 0xFFFF:
+                    if _dentro in (1, 2):
+                        import jobs as _jobs_net
+                        _destino_job = 'combat' if _dentro == 1 else 'profession'
+                        _ok_job, _msg_job = _jobs_net.swap_job(
+                            ses, ses.personaje, _destino_job, stats_builder=_stats_ses)
+                        if not _ok_job:
+                            ses.enviar(_cl2.aviso(_msg_job, tipo=0, msg_id=_cl2.MSG_TEXTO))
+                    else:
+                        log.warning(f"[{addr}] job swap sentinel with invalid job id {_dentro}")
+                    return
+                import jobs as _jobs_branch
+                _job_activo = getattr(ses.personaje, 'job_activo', 'combat')
+                if (not _jobs_branch.rama_permitida(_job_activo, _dentro)
+                        or not _jobs_branch.rama_permitida(_job_activo, _fuera)):
+                    ses.enviar(_cl2.aviso(
+                        'That branch does not belong to your active job.', tipo=0,
+                        msg_id=_cl2.MSG_TEXTO))
+                    return
                 _p = ses.personaje
                 _habs = list(_p.habilidades or [])
                 if any(h[0] == _dentro for h in _habs):
