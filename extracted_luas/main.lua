@@ -27,6 +27,7 @@ function CreateMainWnd(handler)
   window.setmaxline(WND_EXPGOLD, 4)
   window.enablebreakline(WND_EXPGOLD, false)
   CreateCharInfoWnd()
+  CreateJobSwapButtons(WND_CHAR_INFO)
   UpdateCharInfoWnd()
   if game.isdef("__PEAK_LV_SYSTEM") == true then
     local CharInfoY = window.height(WND_CHAR_INFO) + 350
@@ -454,7 +455,7 @@ function CreateStageMapWnd()
   else
     window.show(window.find(WND_STAGEMAP, 25515), false)
   end
-  if game.isdef("__DATA29MAP") then
+  if game.isdef("__DATA28MAP") then
     window.move(window.find(WND_STAGEMAP, 25516), window.left(window.find(WND_STAGEMAP, 25516)), SYSTEM_SCREEN_HEIGHT - 19)
     window.show(window.find(WND_STAGEMAP, 25516), false)
   else
@@ -700,7 +701,7 @@ function OnChangeMap(dwID, dwCmdID, dwParam, pParam)
       window.show(window.find(WND_STAGEMAP, 25515), false)
     end
   end
-  if game.isdef("__DATA29MAP") then
+  if game.isdef("__DATA28MAP") then
     MapPage = window.getappdata(window.find(WND_STAGEMAP, 25516))
     if MapPage == APPDATA_CHANGE_MAP then
       window.show(window.find(WND_STAGEMAP, 25516), true)

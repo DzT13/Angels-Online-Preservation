@@ -1,0 +1,27 @@
+{
+  "target_pak": "update32",
+  "client_lua": "Lua 5.1, 32-bit chunk layout",
+  "lua_header": "1b4c75615100010404040800",
+  "main_l_sha256": "cd7d6cdb3b84f31a0956ac95e1ebe3184c33dc81287fb77b0d81013a0a2516c6",
+  "wnd01_xml_sha256": "4de214bfba1c08c9c0f592a9c5ce06e62d8741b7820632536935634d5e7e4b7a",
+  "main_source_sha256": "e7b02f8ed0e74029cb018400548b94674accd40142e6947e086f562e8d1a1c58",
+  "jobswap_source_sha256": "26a43eded16a329ad2bf8c2a642a159a939bcc909398376b697b245be65140c7",
+  "buttons": {
+    "combat": {
+      "window_id": 28970,
+      "skill_icon": 9,
+      "callback": "OnJobSwitchCombat"
+    },
+    "profession": {
+      "window_id": 28971,
+      "skill_icon": 20,
+      "callback": "OnJobSwitchProfession"
+    }
+  },
+  "packet": {
+    "netcommand": 10,
+    "sentinel": 65535,
+    "combat": 1,
+    "profession": 2
+  }
+}
