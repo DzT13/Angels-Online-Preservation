@@ -1413,8 +1413,8 @@ def publicar_interfaz_doble_empleo() -> int:
     """
     raiz = RAIZ_PROYECTO / 'client_patches' / PAK_PARCHE
     archivos = {
-        r'SCRIPT\\MAIN.L': raiz / 'script' / 'main.l',
-        r'SETTING\\ENG\\WND01.XML': raiz / 'setting' / 'eng' / 'wnd01.xml',
+        r'SCRIPT\MAIN.L': raiz / 'script' / 'main.l',
+        r'SETTING\ENG\WND01.XML': raiz / 'setting' / 'eng' / 'wnd01.xml',
     }
     reemplazos = {}
     for nombre, ruta in archivos.items():
