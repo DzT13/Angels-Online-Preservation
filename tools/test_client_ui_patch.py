@@ -34,6 +34,19 @@ class ClientJobUiPatchTests(unittest.TestCase):
         self.assertIn(b"<child>28971</child>", patched)
         self.assertEqual(patch_wnd01_xml(patched), patched)
 
+    def test_main_hook_preserves_repo_specific_map_define(self):
+        source = (
+            'function CreateMainWnd()\\n'
+            '  CreateCharInfoWnd()\\n'
+            '  UpdateCharInfoWnd()\\n'
+            'end\\n'
+            'if game.isdef("__DATA29MAP") then\\n'
+            '  window.show(WND_STAGEMAP, false)\\n'
+            'end\\n'
+        )
+        patched = patch_main_source(source)
+        self.assertIn('__DATA29MAP', patched)
+        self.assertNotIn('__DATA28MAP', patched)
     def test_wnd01_rejects_partial_collisions(self):
         original = b"""<root>
 <window id="158"><child>831</child></window>
