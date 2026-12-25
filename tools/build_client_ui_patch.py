@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the dual-job client UI patch for the 32-bit Lua 5.1 Angel client.
 
-The input MAIN.L and WND01.XML are extracted from the supplied client PAKs.
-The output is an update32 patch so it wins over update26's original WND01.
+The canonical MAIN.L source is the repository-maintained extracted_luas/main.lua;
+its correspondence to the supplied PAK is checked in CI. WND01.XML is extracted
+from update26. The output targets update32 so it wins over update26's original WND01.
 """
 from __future__ import annotations
 
