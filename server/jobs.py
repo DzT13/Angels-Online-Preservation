@@ -66,14 +66,17 @@ def orden_relleno(job_activo):
 
 
 def _normalizar_fila(fila):
-    if isinstance(fila, (list, tuple)):
-        if not fila:
-            return None
-        sid = int(fila[0])
-        nivel = int(fila[1]) if len(fila) > 1 else 1
-        exp = int(fila[2]) if len(fila) > 2 else 0
-    else:
-        sid, nivel, exp = int(fila), 1, 0
+    try:
+        if isinstance(fila, (list, tuple)):
+            if not fila:
+                return None
+            sid = int(fila[0])
+            nivel = int(fila[1]) if len(fila) > 1 else 1
+            exp = int(fila[2]) if len(fila) > 2 else 0
+        else:
+            sid, nivel, exp = int(fila), 1, 0
+    except (TypeError, ValueError, OverflowError):
+        return None
     if not (1 <= sid <= 36):
         return None
     return sid, max(1, nivel), max(0, exp)

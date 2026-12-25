@@ -61,12 +61,16 @@ class DualJobTests(unittest.TestCase):
             enviar=lambda *packets: self.sent.extend(packets),
         )
 
-    def test_branch_ownership(self):
+    def test_branch_ownership_and_job_fillers(self):
         self.assertTrue(jobs.rama_permitida("combat", 9))
         self.assertTrue(jobs.rama_permitida("combat", 36))
         self.assertFalse(jobs.rama_permitida("combat", 20))
         self.assertTrue(jobs.rama_permitida("profession", 20))
         self.assertFalse(jobs.rama_permitida("profession", 9))
+        self.assertTrue(all(jobs.rama_permitida("combat", sid)
+                            for sid in jobs.orden_relleno("combat")))
+        self.assertTrue(all(jobs.rama_permitida("profession", sid)
+                            for sid in jobs.orden_relleno("profession")))
 
     def test_profession_seed_and_combat_round_trip(self):
         with patch.dict(sys.modules, {

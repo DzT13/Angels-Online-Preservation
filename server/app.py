@@ -3361,10 +3361,10 @@ def _procesar_muerte_monstruo(ses, m, yo, addr, espera=0.0):
                     if (_nueva_ranura
                             and len(p.habilidades or []) >= _sk_rn.RANURAS_BASE
                             and len(p.habilidades or []) < _nueva_ranura):
-                        # Se rellena sola con una rama de OFICIO, que no cambia
-                        # la clase, para que la ranura se vea y se pueda ir a
-                        # cambiarla con el Skill Angel. El comando /rama sigue
-                        # valiendo para ponerle otra cosa directamente.
+                        # Se rellena con una rama del TRABAJO activo (soporte
+                        # para Combat, produccion para Profession), sin mezclar
+                        # ramas entre perfiles. /rama sigue permitiendo elegir
+                        # otra rama dentro del trabajo activo.
                         _relleno = _sk_rn.rama_de_relleno(
                             p.habilidades, job_activo=getattr(p, 'job_activo', 'combat'))
                         if _relleno:

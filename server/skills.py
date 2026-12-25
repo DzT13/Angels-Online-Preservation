@@ -335,7 +335,8 @@ def rama_de_relleno(ya_llevadas, job_activo='profession') -> int:
         import jobs as _jobs
         orden = _jobs.orden_relleno(job_activo)
     except Exception:
-        orden = RAMAS_RELLENO
+        # Fail closed for Combat: never fall back to profession branches.
+        orden = () if str(job_activo).strip().lower() == 'combat' else RAMAS_RELLENO
     for sid in orden:
         if sid not in puestas:
             return sid
