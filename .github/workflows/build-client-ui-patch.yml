@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: dual-job-client-ui-\${{ github.ref }}
+  group: dual-job-client-ui-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
