@@ -27,6 +27,7 @@ function CreateMainWnd(handler)
   window.setmaxline(WND_EXPGOLD, 4)
   window.enablebreakline(WND_EXPGOLD, false)
   CreateCharInfoWnd()
+  CreateJobSwapButtons(WND_CHAR_INFO)
   UpdateCharInfoWnd()
   if game.isdef("__PEAK_LV_SYSTEM") == true then
     local CharInfoY = window.height(WND_CHAR_INFO) + 350
