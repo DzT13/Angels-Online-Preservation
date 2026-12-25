@@ -1423,16 +1423,23 @@ def publicar_interfaz_doble_empleo() -> int:
             return 0
         reemplazos[nombre] = ruta.read_bytes()
 
-    pak_local = ruta_cliente() / (PAK_PARCHE + '.pak')
     try:
-        actualizado = actualizar_pak_cliente(pak_local, reemplazos)
+        import parche_cliente
+        parche_cliente.registrar_pak(PAK_PARCHE, reemplazos)
     except Exception:
         log.exception('no se pudo registrar el parche de interfaz de doble empleo')
         return 0
 
-    # actualizar_pak_cliente registra los dos archivos incluso cuando el
-    # PAK local no existe; en ese caso se entregan a otros clientes mediante
-    # el launcher (si ACTUALIZAR_CLIENTE_POR_LAUNCHER esta habilitado).
+    # Si el juego esta cerrado y el PAK local existe, tambien se aplica en
+    # disco. El registro del launcher ya esta hecho incluso si el PAK esta
+    # bloqueado por el cliente que el jugador tiene abierto.
+    actualizado = False
+    pak_local = ruta_cliente() / (PAK_PARCHE + '.pak')
+    if pak_local.is_file():
+        try:
+            actualizado = actualizar_pak_cliente(pak_local, reemplazos)
+        except Exception:
+            log.warning('el PAK local esta bloqueado; el parche queda para launcher', exc_info=True)
     estado = 'PAK local actualizado' if actualizado else 'parche registrado para launcher'
     log.info('interfaz de doble empleo: %d archivos en %s (%s)',
              len(reemplazos), PAK_PARCHE, estado)
