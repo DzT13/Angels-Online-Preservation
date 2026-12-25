@@ -1,0 +1,106 @@
+name: Build dual-job client UI patch
+
+on:
+  push:
+    branches:
+      - feature/non-simultaneous-dual-jobs
+    paths:
+      - extracted_luas/jobswap.lua
+      - tools/build_client_ui_patch.py
+      - .github/workflows/build-client-ui-patch.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dual-job-client-ui-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-client-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Preservation feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Check out supplied client repository
+        uses: actions/checkout@v4
+        with:
+          repository: DzT13/oswald
+          ref: main
+          path: oswald-client
+          lfs: false
+
+      - name: Build a 32-bit Lua 5.1 compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y gcc-multilib make curl
+          curl -fsSL https://www.lua.org/ftp/lua-5.1.5.tar.gz -o /tmp/lua-5.1.5.tar.gz
+          tar -xzf /tmp/lua-5.1.5.tar.gz -C /tmp
+          make -C /tmp/lua-5.1.5/src clean
+          make -C /tmp/lua-5.1.5/src luac CC="gcc -m32" MYLDFLAGS="-m32" LIBS="-lm"
+          file /tmp/lua-5.1.5/src/luac
+          /tmp/lua-5.1.5/src/luac -v
+
+      - name: Retrieve only the two required Git LFS PAKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C oswald-client lfs install --local
+          git -C oswald-client lfs fetch origin main --include="update26.pak,update32.pak"
+          git -C oswald-client lfs checkout update26.pak update32.pak
+          test -s oswald-client/update26.pak
+          test -s oswald-client/update32.pak
+
+      - name: Extract and decompile the original client main script
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pak_tool.py extract oswald-client/update26.pak /tmp/ao-client/update26
+          python tools/pak_tool.py extract oswald-client/update32.pak /tmp/ao-client/update32
+          test -s /tmp/ao-client/update26/SETTING/ENG/WND01.XML
+          test -s /tmp/ao-client/update32/SCRIPT/MAIN.L
+          java -jar tools/unluac.jar /tmp/ao-client/update32/SCRIPT/MAIN.L > /tmp/main-from-client.lua
+          grep -F 'CreateCharInfoWnd()' /tmp/main-from-client.lua
+
+      - name: Build, validate and save the patch assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/build_client_ui_patch.py \
+            --main-source /tmp/main-from-client.lua \
+            --jobswap extracted_luas/jobswap.lua \
+            --wnd01 /tmp/ao-client/update26/SETTING/ENG/WND01.XML \
+            --output-root client_patches/update32 \
+            --luac /tmp/lua-5.1.5/src/luac \
+            --write-main-source extracted_luas/main.lua
+          python -m unittest tools.test_client_ui_patch
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          main = Path('client_patches/update32/script/main.l').read_bytes()
+          assert main.startswith(bytes.fromhex('1b4c75615100010404040800')), main[:12].hex()
+          wnd = Path('client_patches/update32/setting/eng/wnd01.xml').read_bytes()
+          ET.fromstring(wnd)
+          assert b'OnJobSwitchCombat' in wnd and b'OnJobSwitchProfession' in wnd
+          print('client patch validation: OK')
+          PY
+
+      - name: Commit generated 32-bit bytecode and window XML
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add extracted_luas/main.lua client_patches/manifest.json client_patches/update32/script/main.l client_patches/update32/setting/eng/wnd01.xml
+          if git diff --cached --quiet; then
+            echo "No generated client patch changes."
+            exit 0
+          fi
+          git commit -m "build(client): package dual-job switch UI"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
