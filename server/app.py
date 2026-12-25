@@ -21891,6 +21891,7 @@ class Servidor:
                 _cl_loc.restaurar_filtro_nombres()
             _cl_loc.restaurar_banners_eventos()
             _cl_loc.publicar_tablas_texto()
+            _cl_loc.publicar_interfaz_doble_empleo()
             _cl_loc.parchear_launcher()
             _srvs_launcher = await _cl_loc.iniciar_servidores_launcher()
             for _sl in _srvs_launcher:
