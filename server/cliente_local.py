@@ -1403,6 +1403,42 @@ def publicar_tablas_texto() -> int:
     return n
 
 
+def publicar_interfaz_doble_empleo() -> int:
+    """Registra el MAIN.L y WND01.XML con los dos botones de cambio de empleo.
+
+    Ambos recursos se publican dentro de update32: MAIN.L es el chunk Lua
+    vigente y WND01.XML reemplaza el definido originalmente en update26.
+    actualizar_pak_cliente registra primero el reemplazo para el launcher y,
+    si el PAK local existe y no esta bloqueado, tambien lo actualiza en disco.
+    """
+    raiz = RAIZ_PROYECTO / 'client_patches' / PAK_PARCHE
+    archivos = {
+        r'SCRIPT\\MAIN.L': raiz / 'script' / 'main.l',
+        r'SETTING\\ENG\\WND01.XML': raiz / 'setting' / 'eng' / 'wnd01.xml',
+    }
+    reemplazos = {}
+    for nombre, ruta in archivos.items():
+        if not ruta.is_file():
+            log.warning('parche de doble empleo incompleto: falta %s', ruta)
+            return 0
+        reemplazos[nombre] = ruta.read_bytes()
+
+    pak_local = ruta_cliente() / (PAK_PARCHE + '.pak')
+    try:
+        actualizado = actualizar_pak_cliente(pak_local, reemplazos)
+    except Exception:
+        log.exception('no se pudo registrar el parche de interfaz de doble empleo')
+        return 0
+
+    # actualizar_pak_cliente registra los dos archivos incluso cuando el
+    # PAK local no existe; en ese caso se entregan a otros clientes mediante
+    # el launcher (si ACTUALIZAR_CLIENTE_POR_LAUNCHER esta habilitado).
+    estado = 'PAK local actualizado' if actualizado else 'parche registrado para launcher'
+    log.info('interfaz de doble empleo: %d archivos en %s (%s)',
+             len(reemplazos), PAK_PARCHE, estado)
+    return len(reemplazos)
+
+
 RUTA_STRFILTER_XML = 'setting/eng/strfilter.xml'
 PAK_STRFILTER = 'update21.pak'
 
