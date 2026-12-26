@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build the dual-job client UI patch for the 32-bit Lua 5.1 Angel client.
 
-The canonical MAIN.L source is the repository-maintained extracted_luas/main.lua;
-its correspondence to the supplied PAK is checked in CI. WND01.XML is extracted
-from update26. The output targets update32 so it wins over update26's original WND01.
+The canonical MAIN.L source is the repository-maintained extracted_luas/main.lua.
+MAIN.L belongs to update32; WND01.XML belongs to update26. Keep each replacement
+in the archive that already contains the original member because the PAK updater
+replaces entries in place and does not add missing members.
 """
 from __future__ import annotations
 
@@ -133,8 +134,10 @@ def build(args: argparse.Namespace) -> dict:
     jobswap_source = jobswap_path.read_text(encoding="utf-8-sig")
     xml_bytes = patch_wnd01_xml(wnd01_path.read_bytes())
 
-    script_dir = output_root / "script"
-    xml_dir = output_root / "setting" / "eng"
+    # Keep each asset in its original package. The local PAK writer only replaces
+    # existing members; putting WND01.XML in update32 silently skipped it.
+    script_dir = output_root / "update32" / "script"
+    xml_dir = output_root / "update26" / "setting" / "eng"
     script_dir.mkdir(parents=True, exist_ok=True)
     xml_dir.mkdir(parents=True, exist_ok=True)
     bytecode_path = script_dir / "main.l"
@@ -165,7 +168,7 @@ def build(args: argparse.Namespace) -> dict:
 
     xml_path.write_bytes(xml_bytes)
     manifest = {
-        "target_pak": "update32",
+        "target_paks": {"main_l": "update32", "wnd01_xml": "update26"},
         "client_lua": "Lua 5.1, 32-bit chunk layout",
         "lua_header": bytecode[:12].hex(),
         "main_l_sha256": sha256(bytecode),
@@ -178,7 +181,7 @@ def build(args: argparse.Namespace) -> dict:
         },
         "packet": {"netcommand": 10, "sentinel": 65535, "combat": 1, "profession": 2},
     }
-    manifest_path = output_root.parent / "manifest.json"
+    manifest_path = output_root / "manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
@@ -193,7 +196,7 @@ def main() -> int:
     parser.add_argument("--main-source", required=True, help="Unluac output for update32 SCRIPT/MAIN.L")
     parser.add_argument("--jobswap", required=True, help="Source for the job switch callbacks")
     parser.add_argument("--wnd01", required=True, help="Original update26 SETTING/ENG/WND01.XML")
-    parser.add_argument("--output-root", required=True, help="Output folder for update32 patch files")
+    parser.add_argument("--output-root", required=True, help="Root client_patches folder; assets are split across update26 and update32")
     parser.add_argument("--luac", required=True, help="32-bit Lua 5.1 luac executable")
     parser.add_argument("--write-main-source", help="Optional path to save the patched canonical MAIN.L source")
     args = parser.parse_args()
