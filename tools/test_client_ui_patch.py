@@ -1,10 +1,18 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from tools.build_client_ui_patch import patch_main_source, patch_wnd01_xml
+from pathlib import Path
+
+from tools.build_client_ui_patch import patch_main_source, patch_wnd01_xml, patch_output_paths
 
 
 class ClientJobUiPatchTests(unittest.TestCase):
+    def test_assets_target_the_paks_that_contain_the_original_members(self):
+        paths = patch_output_paths(Path("client_patches"))
+        self.assertEqual(paths["main_l"], Path("client_patches/update32/script/main.l"))
+        self.assertEqual(paths["wnd01_xml"], Path("client_patches/update26/setting/eng/wnd01.xml"))
+        self.assertEqual(paths["manifest"], Path("client_patches/manifest.json"))
+
     def test_main_hook_is_inserted_once(self):
         source = "function CreateMainWnd()\n  CreateCharInfoWnd()\n  UpdateCharInfoWnd()\nend\n"
         patched = patch_main_source(source)
