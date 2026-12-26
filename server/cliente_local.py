@@ -537,6 +537,7 @@ def actualizar_pak_cliente(pak_path: pathlib.Path, reemplazos: dict) -> bool:
     # Verificar si los reemplazos ya estan aplicados (comparando CRC32 y usize)
     mapa_norm = {k.upper().replace('/', '\\'): v for k, v in reemplazos.items()}
     pendientes = {}
+    encontradas = set()
     off = 0
     entradas = []
     while off < len(cd):
@@ -544,6 +545,7 @@ def actualizar_pak_cliente(pak_path: pathlib.Path, reemplazos: dict) -> bool:
         fname = cd[off + 46 : off + 46 + fn_len].decode('ascii', errors='ignore')
         key = fname.upper().replace('/', '\\')
         if key in mapa_norm:
+            encontradas.add(key)
             nuevo_raw = mapa_norm[key]
             nuevo_crc = zlib.crc32(nuevo_raw) & 0xFFFFFFFF
             if crc != nuevo_crc or usize != len(nuevo_raw):
@@ -551,7 +553,14 @@ def actualizar_pak_cliente(pak_path: pathlib.Path, reemplazos: dict) -> bool:
         entradas.append((off, fn_len, ex_len, cm_len, key))
         off += 46 + fn_len + ex_len + cm_len
 
+    faltantes = set(mapa_norm) - encontradas
+    if faltantes:
+        log.warning('no se encontraron entradas en %s: %s',
+                    pak_path.name, sorted(faltantes))
+        return False
+
     if not pendientes:
+        log.info('PAK ya contiene los archivos actualizados: %s', pak_path.name)
         return True
 
     # Escribir los nuevos bloques comprimidos al final de la zona de datos (en cd_offset)
@@ -1404,47 +1413,67 @@ def publicar_tablas_texto() -> int:
 
 
 def publicar_interfaz_doble_empleo() -> int:
-    """Registra el MAIN.L y WND01.XML con los dos botones de cambio de empleo.
+    """Publica cada recurso en el PAK que contiene su archivo original.
 
-    Ambos recursos se publican dentro de update32: MAIN.L es el chunk Lua
-    vigente y WND01.XML reemplaza el definido originalmente en update26.
-    actualizar_pak_cliente registra primero el reemplazo para el launcher y,
-    si el PAK local existe y no esta bloqueado, tambien lo actualiza en disco.
+    MAIN.L pertenece a update32; WND01.XML pertenece a update26. El escritor
+    de PAK reemplaza miembros existentes, no agrega otros nuevos: por eso no
+    se deben empaquetar ambos archivos dentro de update32.
     """
-    raiz = RAIZ_PROYECTO / 'client_patches' / PAK_PARCHE
-    archivos = {
-        r'SCRIPT\MAIN.L': raiz / 'script' / 'main.l',
-        r'SETTING\ENG\WND01.XML': raiz / 'setting' / 'eng' / 'wnd01.xml',
+    raiz = RAIZ_PROYECTO / 'client_patches'
+    archivos_por_pak = {
+        'update32': {
+            r'SCRIPT\\MAIN.L': raiz / 'update32' / 'script' / 'main.l',
+        },
+        'update26': {
+            r'SETTING\\ENG\\WND01.XML': raiz / 'update26' / 'setting' / 'eng' / 'wnd01.xml',
+        },
     }
-    reemplazos = {}
-    for nombre, ruta in archivos.items():
-        if not ruta.is_file():
-            log.warning('parche de doble empleo incompleto: falta %s', ruta)
-            return 0
-        reemplazos[nombre] = ruta.read_bytes()
+
+    reemplazos_por_pak = {}
+    for pak, archivos in archivos_por_pak.items():
+        reemplazos = {}
+        for nombre, ruta in archivos.items():
+            if not ruta.is_file():
+                log.warning('parche de doble empleo incompleto: falta %s', ruta)
+                return 0
+            reemplazos[nombre] = ruta.read_bytes()
+        reemplazos_por_pak[pak] = reemplazos
 
     try:
         import parche_cliente
-        parche_cliente.registrar_pak(PAK_PARCHE, reemplazos)
     except Exception:
-        log.exception('no se pudo registrar el parche de interfaz de doble empleo')
+        log.exception('no se pudo cargar el registro de parches del launcher')
         return 0
 
-    # Si el juego esta cerrado y el PAK local existe, tambien se aplica en
-    # disco. El registro del launcher ya esta hecho incluso si el PAK esta
-    # bloqueado por el cliente que el jugador tiene abierto.
-    actualizado = False
-    pak_local = ruta_cliente() / (PAK_PARCHE + '.pak')
-    if pak_local.is_file():
+    cliente = ruta_cliente()
+    actualizados = []
+    for pak, reemplazos in reemplazos_por_pak.items():
+        # Registrar siempre para el launcher, incluso si falta o esta bloqueado
+        # el PAK local. actualizar_pak_cliente tambien registra al ejecutarse.
+        parche_cliente.registrar_pak(pak, reemplazos)
+        pak_local = cliente / (pak + '.pak')
+        if not pak_local.is_file():
+            log.warning('no se encontro %s; el parche queda registrado para launcher', pak_local)
+            continue
         try:
-            actualizado = actualizar_pak_cliente(pak_local, reemplazos)
+            if actualizar_pak_cliente(pak_local, reemplazos):
+                actualizados.append(pak)
+            else:
+                log.warning('%s no contiene todos los archivos esperados; revisar el PAK',
+                            pak_local)
         except Exception:
-            log.warning('el PAK local esta bloqueado; el parche queda para launcher', exc_info=True)
-    estado = 'PAK local actualizado' if actualizado else 'parche registrado para launcher'
-    log.info('interfaz de doble empleo: %d archivos en %s (%s)',
-             len(reemplazos), PAK_PARCHE, estado)
-    return len(reemplazos)
+            log.warning('no se pudo actualizar %s; el parche queda para launcher',
+                        pak_local, exc_info=True)
 
+    estado = (
+        'PAK locales actualizados: ' + ', '.join(actualizados)
+        if len(actualizados) == len(reemplazos_por_pak)
+        else 'parche registrado para launcher; actualizacion local incompleta'
+    )
+    total = sum(len(v) for v in reemplazos_por_pak.values())
+    log.info('interfaz de doble empleo: %d archivos en update26 + update32 (%s)',
+             total, estado)
+    return total
 
 RUTA_STRFILTER_XML = 'setting/eng/strfilter.xml'
 PAK_STRFILTER = 'update21.pak'
