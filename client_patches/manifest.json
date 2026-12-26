@@ -1,5 +1,8 @@
 {
-  "target_pak": "update32",
+  "target_paks": {
+    "main_l": "update32",
+    "wnd01_xml": "update26"
+  },
   "client_lua": "Lua 5.1, 32-bit chunk layout",
   "lua_header": "1b4c75615100010404040800",
   "main_l_sha256": "95eabc36ce085fea94b6475170d46499d9cf5d6770ab0302922957dad2aa55bd",
