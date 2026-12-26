@@ -9,7 +9,7 @@ on:
       - extracted_luas/main.lua
       - tools/build_client_ui_patch.py
       - tools/test_client_ui_patch.py
-      - client_patches/update32/setting/eng/wnd01.xml
+      - client_patches/update26/setting/eng/wnd01.xml
       - .github/workflows/build-client-ui-patch.yml
   workflow_dispatch:
 
@@ -50,11 +50,11 @@ jobs:
           grep -F '__DATA29MAP' extracted_luas/main.lua
           grep -F 'CreateCharInfoWnd()' extracted_luas/main.lua
           test -s extracted_luas/jobswap.lua
-          test -s client_patches/update32/setting/eng/wnd01.xml
+          test -s client_patches/update26/setting/eng/wnd01.xml
           python - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
-          path = Path('client_patches/update32/setting/eng/wnd01.xml')
+          path = Path('client_patches/update26/setting/eng/wnd01.xml')
           root = ET.fromstring(path.read_bytes())
           for node_id in ('28970', '28971', '28972', '28973'):
               assert root.find(".//*[@id='%s']" % node_id) is not None, node_id
@@ -68,8 +68,8 @@ jobs:
           python tools/build_client_ui_patch.py \
             --main-source extracted_luas/main.lua \
             --jobswap extracted_luas/jobswap.lua \
-            --wnd01 client_patches/update32/setting/eng/wnd01.xml \
-            --output-root client_patches/update32 \
+            --wnd01 client_patches/update26/setting/eng/wnd01.xml \
+            --output-root client_patches \
             --luac /tmp/lua-5.1.5/src/luac \
             --write-main-source extracted_luas/main.lua
           python -m unittest tools.test_client_ui_patch
@@ -79,7 +79,7 @@ jobs:
           import xml.etree.ElementTree as ET
           main = Path('client_patches/update32/script/main.l').read_bytes()
           assert main.startswith(bytes.fromhex('1b4c75615100010404040800')), main[:12].hex()
-          wnd = Path('client_patches/update32/setting/eng/wnd01.xml').read_bytes()
+          wnd = Path('client_patches/update26/setting/eng/wnd01.xml').read_bytes()
           ET.fromstring(wnd)
           assert b'OnJobSwitchCombat' in wnd and b'OnJobSwitchProfession' in wnd
           print('client patch validation: OK')
@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add extracted_luas/main.lua client_patches/manifest.json client_patches/update32/script/main.l client_patches/update32/setting/eng/wnd01.xml
+          git add extracted_luas/main.lua client_patches/manifest.json client_patches/update32/script/main.l client_patches/update26/setting/eng/wnd01.xml
           if git diff --cached --quiet; then
             echo "No generated client patch changes."
             exit 0
