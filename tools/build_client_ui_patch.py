@@ -114,6 +114,15 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def patch_output_paths(root: Path) -> dict[str, Path]:
+    """Return output paths in the PAKs that own the original client members."""
+    return {
+        "main_l": root / "update32" / "script" / "main.l",
+        "wnd01_xml": root / "update26" / "setting" / "eng" / "wnd01.xml",
+        "manifest": root / "manifest.json",
+    }
+
+
 def build(args: argparse.Namespace) -> dict:
     main_source_path = Path(args.main_source)
     jobswap_path = Path(args.jobswap)
@@ -136,12 +145,11 @@ def build(args: argparse.Namespace) -> dict:
 
     # Keep each asset in its original package. The local PAK writer only replaces
     # existing members; putting WND01.XML in update32 silently skipped it.
-    script_dir = output_root / "update32" / "script"
-    xml_dir = output_root / "update26" / "setting" / "eng"
-    script_dir.mkdir(parents=True, exist_ok=True)
-    xml_dir.mkdir(parents=True, exist_ok=True)
-    bytecode_path = script_dir / "main.l"
-    xml_path = xml_dir / "wnd01.xml"
+    outputs = patch_output_paths(output_root)
+    bytecode_path = outputs["main_l"]
+    xml_path = outputs["wnd01_xml"]
+    bytecode_path.parent.mkdir(parents=True, exist_ok=True)
+    xml_path.parent.mkdir(parents=True, exist_ok=True)
 
     combined_source = main_source.rstrip() + "\n\n" + jobswap_source.strip() + "\n"
     with tempfile.TemporaryDirectory(prefix="ao-client-lua-") as temp:
@@ -181,9 +189,8 @@ def build(args: argparse.Namespace) -> dict:
         },
         "packet": {"netcommand": 10, "sentinel": 65535, "combat": 1, "profession": 2},
     }
-    manifest_path = output_root / "manifest.json"
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    outputs["manifest"].parent.mkdir(parents=True, exist_ok=True)
+    outputs["manifest"].write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     if args.write_main_source:
         Path(args.write_main_source).write_text(main_source, encoding="utf-8", newline="\n")
