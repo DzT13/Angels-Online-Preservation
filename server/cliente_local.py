@@ -1422,10 +1422,10 @@ def publicar_interfaz_doble_empleo() -> int:
     raiz = RAIZ_PROYECTO / 'client_patches'
     archivos_por_pak = {
         'update32': {
-            r'SCRIPT\\MAIN.L': raiz / 'update32' / 'script' / 'main.l',
+            r'SCRIPT\MAIN.L': raiz / 'update32' / 'script' / 'main.l',
         },
         'update26': {
-            r'SETTING\\ENG\\WND01.XML': raiz / 'update26' / 'setting' / 'eng' / 'wnd01.xml',
+            r'SETTING\ENG\WND01.XML': raiz / 'update26' / 'setting' / 'eng' / 'wnd01.xml',
         },
     }
 
